@@ -209,8 +209,11 @@ def remove_dot_segments(path):
     # Implements RFC3986 5.2.4 remote_dot_segments
     # Pseudo-code: https://tools.ietf.org/html/rfc3986#section-5.2.4
     # https://github.com/urllib3/urllib3/blob/ba49f5c4e19e6bca6827282feb77a3c9f937e64b/src/urllib3/util/url.py#L263
+    # The leading slash is tracked explicitly, since popping the empty first
+    # segment of an absolute path would otherwise drop it (e.g. '/../' -> '')
+    absolute = path.startswith('/')
+    segments = path.split('/')[1:] if absolute else path.split('/')
     output = []
-    segments = path.split('/')
     for s in segments:
         if s == '.':
             continue
@@ -219,11 +222,10 @@ def remove_dot_segments(path):
                 output.pop()
         else:
             output.append(s)
-    if not segments[0] and (not output or output[0]):
-        output.insert(0, '')
     if segments[-1] in ('.', '..'):
         output.append('')
-    return '/'.join(output)
+    result = '/'.join(output)
+    return f'/{result}' if absolute else result
 
 
 def escape_rfc3986(s):
