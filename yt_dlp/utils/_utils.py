@@ -2915,9 +2915,12 @@ def limit_length(s, length):
     if s is None:
         return None
     ELLIPSES = '...'
-    if len(s) > length:
-        return s[:length - len(ELLIPSES)] + ELLIPSES
-    return s
+    if len(s) <= length:
+        return s
+    if length < len(ELLIPSES):
+        # No room for content; return as much of the ellipsis as fits
+        return ELLIPSES[:max(length, 0)]
+    return s[:length - len(ELLIPSES)] + ELLIPSES
 
 
 def version_tuple(v, *, lenient=False):
