@@ -2225,6 +2225,7 @@ class YoutubeDL:
             (?P<value>[0-9.]+(?:[kKmMgGtTpPeEzZyY]i?[Bb]?)?)\s*
             '''.format('|'.join(map(re.escape, OPERATORS.keys()))))
         m = operator_rex.fullmatch(filter_spec)
+        is_numeric_comparison = bool(m)
         if m:
             try:
                 comparison_value = float(m.group('value'))
@@ -2268,10 +2269,20 @@ class YoutubeDL:
         if not m:
             raise SyntaxError(f'Invalid filter specification {filter_spec!r}')
 
+        raw_comparison_value = m.group('value') if is_numeric_comparison else None
+
         def _filter(f):
             actual_value = f.get(m.group('key'))
             if actual_value is None:
                 return m.group('none_inclusive')
+            if is_numeric_comparison and isinstance(actual_value, str):
+                # String fields (e.g. format_id="135") must not be compared against
+                # numbers directly; use the numeric value if the string is numeric,
+                # otherwise compare the literal text
+                try:
+                    actual_value = float(actual_value)
+                except ValueError:
+                    return op(actual_value, raw_comparison_value)
             return op(actual_value, comparison_value)
         return _filter
 
