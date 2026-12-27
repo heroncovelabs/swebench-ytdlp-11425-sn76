@@ -40,7 +40,7 @@ from .exceptions import (
 from ..dependencies import brotli
 from ..socks import ProxyError as SocksProxyError
 from ..utils import update_url_query
-from ..utils.networking import normalize_url, select_proxy
+from ..utils.networking import is_cross_origin, normalize_url, select_proxy
 
 SUPPORTED_ENCODINGS = ['gzip', 'deflate']
 CONTENT_DECODE_ERRORS = [zlib.error, OSError]
@@ -212,8 +212,10 @@ class RedirectHandler(urllib.request.HTTPRedirectHandler):
         # Technically the Cookie header should be in unredirected_hdrs,
         # however in practice some may set it in normal headers anyway.
         # We will remove it here to prevent any leaks.
-        # Also remove the Authorization header to align behavior with RequestsRH.
-        remove_headers = ['Cookie', 'Authorization']
+        # Also remove the Authorization header on cross-origin redirects to align behavior with RequestsRH.
+        remove_headers = ['Cookie']
+        if is_cross_origin(req.full_url, newurl):
+            remove_headers.append('Authorization')
 
         new_method = get_redirect_method(req.get_method(), code)
         # only remove payload if method changed (e.g. POST to GET)

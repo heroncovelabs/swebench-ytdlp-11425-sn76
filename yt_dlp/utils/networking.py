@@ -261,6 +261,22 @@ def normalize_url(url):
     return url
 
 
+def is_cross_origin(url1, url2):
+    """Whether two URLs have different origins (scheme, host or port)"""
+    def origin(url):
+        parsed = urllib.parse.urlsplit(url)
+        scheme = parsed.scheme.lower()
+        try:
+            port = parsed.port
+        except ValueError:
+            port = None
+        if port is None:
+            port = {'http': 80, 'https': 443}.get(scheme)
+        return scheme, (parsed.hostname or '').lower(), port
+
+    return origin(url1) != origin(url2)
+
+
 def select_proxy(url, proxies):
     """Unified proxy selector for all backends"""
     url_components = urllib.parse.urlparse(url)
